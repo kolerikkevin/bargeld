@@ -27,12 +27,12 @@ body{margin:0;background:var(--bg);color:var(--ink);
 main{max-width:520px;margin:0 auto}
 header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 4px 14px}
 h1{font-size:17px;font-weight:650;margin:0;letter-spacing:-.01em}
-#reload{font:inherit;font-size:14px;color:var(--dim);background:none;border:0;padding:10px 0 10px 12px;cursor:pointer}
+#reload{white-space:nowrap;font:inherit;font-size:14px;color:var(--dim);background:none;border:0;padding:10px 0 10px 12px;cursor:pointer}
 #reload:active{opacity:.5}
 
 .hero{background:var(--hero);color:var(--hero-ink);border-radius:26px;padding:22px 22px 20px;position:relative;overflow:hidden}
 .hero .kicker{font-size:14px;color:var(--hero-dim);margin:0 0 2px}
-.dist{font-size:clamp(56px,19vw,84px);font-weight:700;letter-spacing:-.045em;line-height:1;margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dist{font-size:clamp(52px,17vw,80px);font-weight:700;letter-spacing:-.045em;line-height:1;margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dist small{font-size:.42em;font-weight:600;letter-spacing:-.01em;margin-left:.12em}
 .walk{font-size:15px;color:var(--hero-dim);margin:6px 0 18px}
 .who{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:650;margin:0}
@@ -49,7 +49,8 @@ h1{font-size:17px;font-weight:650;margin:0;letter-spacing:-.01em}
 #compass .n{position:absolute;top:3px;left:0;right:0;text-align:center;font-size:10px;font-weight:700;color:var(--hero-dim)}
 #compass.live{background:var(--accent);color:#16240a}
 #compass.live .n{display:none}
-.hint{font-size:12.5px;color:var(--hero-dim);position:absolute;top:96px;right:14px;width:84px;text-align:center;line-height:1.25}
+.hint{font-size:13px;color:var(--hero-ink);font-weight:600;position:absolute;top:97px;right:8px;width:94px;text-align:center;line-height:1.25}
+.hint small{display:block;font-size:11.5px;font-weight:400;color:var(--hero-dim)}
 
 h2{font-size:14px;font-weight:600;color:var(--dim);margin:26px 6px 8px}
 .list{background:var(--card);border-radius:20px;overflow:hidden;border:1px solid var(--line)}
@@ -79,7 +80,7 @@ footer a{color:inherit}
 <body>
 <main>
   <header>
-    <h1>Nächster Cash-Group-Automat</h1>
+    <h1>Cash Group in der Nähe</h1>
     <button id="reload" type="button">Neu orten</button>
   </header>
 
@@ -131,7 +132,7 @@ const $ = id => document.getElementById(id);
 const rad = x => x * Math.PI / 180;
 const isApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
 
-let pos = null, heading = null, top5 = [], watchId = null, lastCalc = null;
+let compassMsg = '', pos = null, heading = null, top5 = [], watchId = null, lastCalc = null;
 
 function meters(la1, lo1, la2, lo2){
   const dla = rad(la2 - la1), dlo = rad(lo2 - lo1);
@@ -182,7 +183,8 @@ function drawArrow(){
   const rot = heading == null ? top5[0].b : top5[0].b - heading;
   $('arrow').style.transform = 'rotate(' + rot.toFixed(0) + 'deg)';
   $('compass').classList.toggle('live', heading != null);
-  $('hint').textContent = heading == null ? 'Antippen für Kompass' : 'zeigt hin';
+  const h = $('hint'); h.textContent = dirName(top5[0].b);
+  const sm = document.createElement('small'); sm.textContent = heading == null ? (compassMsg || 'antippen: Kompass') : 'Pfeil zeigt hin'; h.appendChild(sm);
 }
 
 function render(){
@@ -191,7 +193,7 @@ function render(){
   const a = top5[0], f = fmt(a.m);
   $('dist').textContent = f[0];
   const u = document.createElement('small'); u.textContent = f[1]; $('dist').appendChild(u);
-  $('walk').textContent = [walk(a.m), 'Richtung ' + dirName(a.b)].filter(Boolean).join(' · ');
+  $('walk').textContent = walk(a.m) || 'Luftlinie';
   $('dot').style.background = COLORS[a.p[2]];
   $('who').textContent = BANKS[a.p[2]];
   $('addr').textContent = [KIND[a.p[3]], a.p[4]].filter(Boolean).join(' · ');
@@ -255,10 +257,10 @@ function onOri(e){
 }
 function startCompass(){
   const DOE = window.DeviceOrientationEvent;
-  if (!DOE){ $('hint').textContent = 'Kein Kompass'; return; }
+  if (!DOE){ compassMsg = 'kein Kompass'; drawArrow(); return; }
   const on = () => { addEventListener('deviceorientationabsolute', onOri); addEventListener('deviceorientation', onOri); };
   if (typeof DOE.requestPermission === 'function')
-    DOE.requestPermission().then(r => { if (r === 'granted') on(); else $('hint').textContent = 'Kompass nicht erlaubt'; }).catch(() => {});
+    DOE.requestPermission().then(r => { if (r === 'granted') on(); else { compassMsg = 'Kompass nicht erlaubt'; drawArrow(); } }).catch(() => {});
   else on();
 }
 
